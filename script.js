@@ -57,6 +57,8 @@ function residentHasUrl(item) {
 function main() {
     tooltip = document.getElementById('tooltip');
 
+    document.addEventListener('scroll', hideResidentTooltip)
+
     document.querySelectorAll('.resident-item').forEach((item) => {
         const hasUrl = residentHasUrl(item);
 
