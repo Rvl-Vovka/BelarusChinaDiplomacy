@@ -104,6 +104,10 @@ body {
     font-weight: 500;
 }
 .category-stats {
+    overflow: scroll;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: auto transparent;
     flex: 1;
     display: flex;
     flex-direction: column;
