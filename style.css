@@ -308,6 +308,12 @@ body {
         grid-template-columns: repeat(2, 1fr);
         grid-template-rows: repeat(3, 1fr);
     }
+    .header-bar {
+        height: 96px;
+    }
+    .container {
+        margin-top: 25px;
+    }
 }
 @media (max-width: 640px) {
     .container {
