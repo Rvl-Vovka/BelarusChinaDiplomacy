@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" type="image/x-icon" href="../favicon.avif">
+        <title>Вакансии — индустриальный парк «Великий камень»</title>
+        <style>
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: #222; margin: 0; padding: 0; }
+.container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+h1 { font-size: 24px; margin: 0; color: #1a3a5c; }
+.btn { background: #1a3a5c; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
+.btn:hover { background: #244e7a; }
+.btn-outline { background: transparent; color: #1a3a5c; border: 1px solid #1a3a5c; }
+.btn-outline:hover { background: #e8eef5; }
+
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #e8e8e8; }
+th { background: #1a3a5c; color: #fff; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+tr.job-row td { border-bottom: 1px solid #e8e8e8; cursor: pointer; }
+tr.job-row:hover { background: #f0f4f8; }
+
+.toggle { cursor: pointer; font-size: 18px; font-weight: bold; color: #1a3a5c; user-select: none; width: 24px; text-align: center; }
+.toggle:hover { color: #244e7a; }
+
+.detail-row { display: none; background: #eef3f8; }
+.detail-row.expanded { display: table-row; }
+.detail-cell { padding: 18px 16px; }
+.detail-content { max-width: 920px; margin: 0 auto; }
+.detail-row h3 { margin: 0 0 10px 0; color: #1a3a5c; font-size: 18px; }
+.detail-row p { margin: 0 0 10px 0; line-height: 1.5; }
+.detail-row .label { font-weight: 600; color: #244e7a; }
+.universities { margin-top: 12px; }
+.universities h4 { margin: 0 0 8px 0; color: #244e7a; font-size: 15px; }
+.uni-list { list-style: none; padding: 0; margin: 0; }
+.uni-list li { margin-bottom: 6px; padding: 8px 12px; background: #fff; border-radius: 4px; border: 1px solid #e0e0e0; font-size: 14px; }
+.uni-list li strong { color: #1a3a5c; }
+.uni-list li a { color: #1a3a5c; text-decoration: none; }
+.uni-list li a:hover { text-decoration: underline; }
+
+.no-data { text-align: center; padding: 40px; color: #666; }
+
+@media (max-width: 700px) {
+    .container { padding: 12px; }
+    th, td { padding: 10px 12px; font-size: 14px; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead tr { position: absolute; top: -9999px; left: -9999px; }
+    tr { margin-bottom: 12px; }
+    tr.job-row { border: 1px solid #e8e8e8; border-radius: 6px; overflow: hidden; }
+    td { border: none; position: relative; padding-left: 50%; }
+    td:before { position: absolute; top: 6px; left: 12px; width: 45%; padding-right: 10px; white-space: nowrap; content: attr(data-label); font-weight: bold; color: #1a3a5c; font-size: 12px; }
+    td.toggle-cell { padding-left: 12px; }
+    td.toggle-cell:before { content: none; }
+}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <header>
+                <h1>Вакансии в индустриальном парке «Великий камень»</h1>
+                <a href="survey" class="btn">Пройти опрос подбора профессии →</a>
+
+            </header>
+
+            <p id="emptyMsg" class="no-data" style="display:none;">Вакансии не найдены.</p>
+
+            <div class="disclaimer" style="background:#fff3cd; border:1px solid #ffeeba; border-radius:6px; padding:12px 16px; margin-bottom:16px; font-size:14px; color:#856404;">
+                <strong>Важное замечание:</strong> этот проект не является официальным и никак не связан с индустриальным парком «Великий камень». Показаны вакансии, которые, вероятно, будут востребованы в будущем, но это не гарантирует их наличие или открытость наборов.
+            </div>
+
+            <table id="jobsTable">
+                <thead>
+                    <tr>
+                        <th>Должность</th>
+                        <th>Требования</th>
+                        <th style="width: 44px; text-align:center;">▼</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <script>
+            const JOBS = [
+                {
+                    "name": "Инженер (производственный)",
+                    "requirements": "Высшее техническое образование. Опыт работы на производстве от 1 года. Умение читать чертежи и работать с технической документацией. Знание основ механики и электротехники.",
+                    "salary range": "3000-6000 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Машиностроение", "points to entry": "261-330 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "БНТУ", "specialities": "Теплоэнергетика и теплотехника", "points to entry": "294-361 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" }
+                    ]
+                },
+                {
+                    "name": "Мастер производственного участка",
+                    "requirements": "Высшее или среднее специальное образование. Опыт организации производственного процесса и управления командой. Знание правил промышленной безопасности и охраны труда.",
+                    "salary range": "2500-4000 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Технология машиностроения, металлорежущие станки и инструменты", "points to entry": "261-267 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "Белорусский государственный технологический университет", "specialities": "Технология машиностроения", "points to entry": "по аттестату (среднее специальное образование)", "url": "https://bstu.by/" }
+                    ]
+                },
+                {
+                    "name": "Наладчик оборудования",
+                    "requirements": "Среднее специальное образование. Опыт наладки и регулировки производственного оборудования. Знание гидравлики, пневматики и основ автоматики.",
+                    "salary range": "2000-3500 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Автоматизация технологических процессов и производств", "points to entry": "321-359 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Наладка и ремонт производственного оборудования", "points to entry": "по аттестату базового общего образования", "url": "https://bntu.by/" }
+                    ]
+                },
+                {
+                    "name": "Кладовщик-комплектовщик",
+                    "requirements": "Среднее образование. Опыт работы на складе, ведение складского учета (1C или аналоги). Водительское удостоверение категории B (плюс). Готовность к физической нагрузке.",
+                    "salary range": "900-1500 BYN",
+                    "where to study": [
+                        { "name": "БГЭУ", "specialities": "Логистика", "points to entry": "примерно 256 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" },
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Складское дело и логистика", "points to entry": "по аттестату базового общего образования", "url": "https://bseu.by/" }
+                    ]
+                },
+                {
+                    "name": "Переводчик (китайского языка)",
+                    "requirements": "Высшее лингвистическое образование. Знание китайского языка (уровень HSK 4 и выше) и английского. Опыт перевода технической и коммерческой документации, работа с переговорами.",
+                    "salary range": "2000-3500 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный университет иностранных языков (БГУИЯ)", "specialities": "Современные иностранные языки (китайский язык и английский язык)", "points to entry": "372 (бюджет), 331 (договор, 2025)", "url": "https://bsufl.by/entrant/admission/prokhodnye-bally/text-passing-marks-2025.php" }
+                    ]
+                },
+                {
+                    "name": "Печатник трафаретной печати",
+                    "requirements": "Среднее образование. Опыт работы на трафаретном (шелкографическом) оборудовании. Умение подбирать краски и подготавливать формы.",
+                    "salary range": "1200-2000 BYN",
+                    "where to study": [
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Печатное дело", "points to entry": "по аттестату базового общего образования", "url": "https://bntu.by/" }
+                    ]
+                },
+                {
+                    "name": "Специалист по охлаждению электроники",
+                    "requirements": "Высшее техническое образование (энергетика или электроника). Знание систем охлаждения электронного оборудования, теплообмена и вентиляции.",
+                    "salary range": "2500-4500 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Электроэнергетика и электротехника", "points to entry": "343-371 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" }
+                    ]
+                },
+                {
+                    "name": "Юрисконсульт",
+                    "requirements": "Высшее юридическое образование. Знание законодательства Республики Беларусь, гражданского и трудового права. Опыт работы с договорами и претензионной работой.",
+                    "salary range": "1800-3000 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный университет", "specialities": "Юриспруденция", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУ)", "url": "https://bsu.by/" }
+                    ]
+                },
+                {
+                    "name": "Менеджер по продажам / ВЭД",
+                    "requirements": "Высшее экономическое образование. Знание английского или китайского языка. Опыт работы с иностранными партнерами и оформлением внешнеэкономических контрактов.",
+                    "salary range": "2500-3500 BYN",
+                    "where to study": [
+                        { "name": "БГЭУ", "specialities": "Менеджмент", "points to entry": "346 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" },
+                        { "name": "БГЭУ", "specialities": "Экономика", "points to entry": "289 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" }
+                    ]
+                },
+                {
+                    "name": "Дробильщик / подсобный рабочий",
+                    "requirements": "Среднее образование. Готовность к физической работе на производстве. Соблюдение правил техники безопасности и охраны труда.",
+                    "salary range": "1000-1800 BYN",
+                    "where to study": [
+                        { "name": "Профессионально-техническое училище", "specialities": "Рабочие профессии производства (без требования к проходному баллу)", "points to entry": "по аттестату базового общего образования", "url": "https://bntu.by/" }
+                    ]
+                },
+                {
+                    "name": "Логист",
+                    "requirements": "Высшее или среднее специальное образование. Опыт организации грузоперевозок, оптимизации цепочек поставок и работы со складской документацией. Знание логистических схем и таможенного законодательства.",
+                    "salary range": "1100-3400 BYN",
+                    "where to study": [
+                        { "name": "БГЭУ", "specialities": "Логистика", "points to entry": "примерно 256 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" },
+                        { "name": "БНТУ", "specialities": "Транспортная логистика", "points to entry": "по конкурсу (приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" }
+                    ]
+                },
+                {
+                    "name": "Таможенный специалист",
+                    "requirements": "Высшее или среднее специальное образование. Знание таможенного кодекса ЕАЭС, оформления таможенных деклараций и работы с иностранными партнерами. Английский или китайский язык — плюс.",
+                    "salary range": "1700-2800 BYN",
+                    "where to study": [
+                        { "name": "БГЭУ", "specialities": "Таможенное дело", "points to entry": "примерно 241-255 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" },
+                        { "name": "Белорусский государственный университет", "specialities": "Международное право", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУ)", "url": "https://bsu.by/" }
+                    ]
+                },
+                {
+                    "name": "Сварщик",
+                    "requirements": "Среднее профессиональное образование. Наличие разряда и опыта сварки (дуговая, аргоновая, полуавтомат). Знание техник безопасности при работе с газом и электричеством.",
+                    "salary range": "2800-7000 BYN",
+                    "where to study": [
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Сварочное производство", "points to entry": "по аттестату базового общего образования", "url": "https://bstu.by/" },
+                        { "name": "Белорусский национальный технический университет", "specialities": "Сварочное производство (среднее специальное)", "points to entry": "по аттестату", "url": "https://bntu.by/" }
+                    ]
+                },
+                {
+                    "name": "Токарь-фрезеровщик",
+                    "requirements": "Среднее профессиональное образование. Опыт работы на токарных и фрезерных станках. Умение читать чертежи деталей и использовать измерительный инструмент.",
+                    "salary range": "1700-3500 BYN",
+                    "where to study": [
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Обработка металлов давлением и резанием", "points to entry": "по аттестату базового общего образования", "url": "https://bstu.by/" },
+                        { "name": "Белорусский национальный технический университет", "specialities": "Технология машиностроения (среднее специальное)", "points to entry": "по аттестату", "url": "https://bntu.by/" }
+                    ]
+                },
+                {
+                    "name": "Инженер по автоматике и ПЛК",
+                    "requirements": "Высшее техническое образование. Опыт программирования и наладки программируемых логических контроллеров (ПЛК). Знание датчиков, приводов и промышленных сетей.",
+                    "salary range": "3000-5000 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Автоматизация технологических процессов и производств", "points to entry": "321-359 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "Белорусский государственный технологический университет", "specialities": "Автоматизация и управление технологическими процессами", "points to entry": "по конкурсу (приемная кампания 2025)", "url": "https://bstu.by/" }
+                    ]
+                },
+                {
+                    "name": "Лаборант",
+                    "requirements": "Среднее специальное или высшее образование. Опыт работы в лаборатории, проведение анализов и испытаний. Соблюдение правил безопасности при работе с реактивами и оборудованием.",
+                    "salary range": "1200-2000 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный технологический университет", "specialities": "Химическая технология", "points to entry": "по конкурсу (приемная кампания 2025)", "url": "https://bstu.by/" },
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Лабораторный анализ и контроль качества", "points to entry": "по аттестату базового общего образования", "url": "https://bstu.by/" }
+                    ]
+                },
+                {
+                    "name": "Фармацевт / специалист по фармацевтике",
+                    "requirements": "Высшее или среднее специальное фармацевтическое образование. Знание лекарственных средств, правил их хранения и отпуска. Опыт работы в фармацевтическом производстве или аптеке.",
+                    "salary range": "1800-3000 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный медицинский университет", "specialities": "Фармация", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГМУ)", "url": "https://bsmu.by/" },
+                        { "name": "Белорусский государственный медицинский университет", "specialities": "Лечебное дело (фармацевтическое направление)", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГМУ)", "url": "https://bsmu.by/" }
+                    ]
+                },
+                {
+                    "name": "Инженер по биомедицинской инженерии",
+                    "requirements": "Высшее техническое образование (биомедицинская инженерия или медицинская электроника). Опыт обслуживания и ремонта медицинского оборудования. Знание нормативов по медицинской технике.",
+                    "salary range": "2500-4000 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Биомедицинская инженерия", "points to entry": "224-324 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" }
+                    ]
+                },
+                {
+                    "name": "Разработчик ПО / IT-инженер",
+                    "requirements": "Высшее образование (IT-направление). Знание хотя бы одного языка программирования (Python, Java, C++, C#). Опыт разработки ПО для промышленного оборудования или корпоративных систем.",
+                    "salary range": "3500-8000 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный университет информатики и радиоэлектроники", "specialities": "Программная инженерия", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУИР)", "url": "https://bguir.by/" },
+                        { "name": "Белорусский государственный университет", "specialities": "Программная инженерия и информационные технологии", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУ)", "url": "https://bsu.by/" }
+                    ]
+                },
+                {
+                    "name": "Системный администратор",
+                    "requirements": "Высшее или среднее специальное IT-образование. Опыт администрирования серверов, сетей и рабочих станций. Знание Windows Server, Linux, виртуализации и резервного копирования.",
+                    "salary range": "2500-4500 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный университет информатики и радиоэлектроники", "specialities": "Компьютерные сети и системы связи", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУИР)", "url": "https://bguir.by/" },
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Администрирование компьютерных сетей", "points to entry": "по аттестату базового общего образования", "url": "https://bguir.by/" }
+                    ]
+                },
+                {
+                    "name": "Аналитик данных / специалист по большим данным",
+                    "requirements": "Высшее образование (математическое, экономическое или IT). Опыт работы с данными, SQL, инструментами визуализации (Power BI, Tableau). Знание статистики и основ машинного обучения.",
+                    "salary range": "2500-5000 BYN",
+                    "where to study": [
+                        { "name": "Белорусский государственный университет информатики и радиоэлектроники", "specialities": "Анализ данных и искусственный интеллект", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУИР)", "url": "https://bguir.by/" },
+                        { "name": "Белорусский государственный университет", "specialities": "Прикладная математика и информатика", "points to entry": "по конкурсу вступительных испытаний (приемная комиссия БГУ)", "url": "https://bsu.by/" }
+                    ]
+                },
+                {
+                    "name": "Энергетик / инженер по энергетике",
+                    "requirements": "Высшее техническое образование (энергетика). Опыт обслуживания электрооборудования, подстанций и инженерных систем. Знание электробезопасности и норм эксплуатации энергоустановок.",
+                    "salary range": "3000-8000 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Электроэнергетика и электротехника", "points to entry": "343-371 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "БНТУ", "specialities": "Теплоэнергетика и теплотехника", "points to entry": "294-361 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" }
+                    ]
+                },
+                {
+                    "name": "Специалист по охране труда и промышленной безопасности",
+                    "requirements": "Высшее или среднее специальное образование. Знание законодательства по охране труда и промышленной безопасности. Опыт проведения инструктажей, расследования инцидентов и оформления документации.",
+                    "salary range": "1700-6000 BYN",
+                    "where to study": [
+                        { "name": "Белорусский национальный технический университет", "specialities": "Охрана труда и промышленная безопасность", "points to entry": "по конкурсу (приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "Профессионально-техническое училище / колледж", "specialities": "Охрана труда на предприятии", "points to entry": "по аттестату базового общего образования", "url": "https://bntu.by/" }
+                    ]
+                },
+                {
+                    "name": "Менеджер по закупкам и снабжению",
+                    "requirements": "Высшее экономическое образование. Опыт работы с поставщиками, заключения договоров и ведения закупочной документации. Знание рынка промышленного оборудования и материалов.",
+                    "salary range": "1700-3000 BYN",
+                    "where to study": [
+                        { "name": "БГЭУ", "specialities": "Логистика и управление цепями поставок", "points to entry": "примерно 256 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" },
+                        { "name": "БГЭУ", "specialities": "Менеджмент", "points to entry": "346 (бюджет, приемная кампания 2025)", "url": "https://bseu.by/russian/student/disciplines.htm" }
+                    ]
+                },
+                {
+                    "name": "Инженер по качеству / QC-инженер",
+                    "requirements": "Высшее техническое образование. Опыт контроля качества продукции, проведения испытаний и оформления протоколов. Знание стандартов качества (ISO, ГОСТ) и измерительного оборудования.",
+                    "salary range": "2000-3500 BYN",
+                    "where to study": [
+                        { "name": "БНТУ", "specialities": "Метрология, стандартизация и контроль качества", "points to entry": "266-296 (бюджет, приемная кампания 2025)", "url": "https://bntu.by/ru/faculties/ef/specialties" },
+                        { "name": "Белорусский государственный технологический университет", "specialities": "Технологический контроль и автоматизация производственных процессов", "points to entry": "по конкурсу (приемная кампания 2025)", "url": "https://bstu.by/" }
+                    ]
+                }
+            ];
+
+            const tbody = document.getElementById('tableBody');
+            const emptyMsg = document.getElementById('emptyMsg');
+
+            function renderTable() {
+                if (!JOBS || JOBS.length === 0) {
+                    emptyMsg.style.display = 'block';
+                    return;
+                }
+                emptyMsg.style.display = 'none';
+                tbody.innerHTML = '';
+                JOBS.forEach((job, idx) => {
+                    const row = document.createElement('tr');
+                    row.className = 'job-row';
+                    row.dataset.index = idx;
+                    row.innerHTML = `
+                        <td data-label="Должность">${escapeHtml(job.name)}</td>
+                        <td data-label="Требования">${escapeHtml(job.requirements)}</td>
+                        <td data-label="" class="toggle-cell" style="text-align:center;"><span class="toggle" data-index="${idx}">▼</span></td>
+                        `;
+                    tbody.appendChild(row);
+
+                    const detailRow = document.createElement('tr');
+                    detailRow.className = 'detail-row';
+                    detailRow.dataset.index = idx;
+                    const unisHtml = job['where to study'].map(u => `
+                        <li><strong>${escapeHtml(u.name)}</strong> — ${escapeHtml(u.specialities)}<br>
+                        <span style="color:#555;">Проходной балл: ${escapeHtml(u['points to entry'])}</span>
+                        ${u.url ? `<br><a href="${escapeHtml(u.url)}" target="_blank" rel="noopener">Официальный сайт специальности</a>` : ''}</li>
+                        `).join('');
+                    detailRow.innerHTML = `
+                        <td colspan="4">
+                        <div class="detail-cell">
+                        <div class="detail-content">
+                        <h3>${escapeHtml(job.name)}</h3>
+                        <p><span class="label">Требования:</span> ${escapeHtml(job.requirements)}</p>
+                        <div class="universities">
+                        <h4>Где можно учиться:</h4>
+                        <ul class="uni-list">${unisHtml}</ul>
+                        </div>
+                        </div>
+                        </div>
+                        </td>
+                        `;
+                    tbody.appendChild(detailRow);
+                });
+            }
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                return String(text)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function toggleDetail(idx) {
+                const detailRow = tbody.querySelector(`.detail-row[data-index="${idx}"]`);
+                const toggle = tbody.querySelector(`.toggle[data-index="${idx}"]`);
+                if (!detailRow || !toggle) return;
+                const isExpanded = detailRow.classList.contains('expanded');
+                if (isExpanded) {
+                    detailRow.classList.remove('expanded');
+                    toggle.textContent = '▼';
+                } else {
+                    detailRow.classList.add('expanded');
+                    toggle.textContent = '▲';
+                }
+            }
+
+            tbody.addEventListener('click', (e) => {
+                const toggle = e.target.closest('.toggle');
+                if (toggle) {
+                    const idx = toggle.dataset.index;
+                    toggleDetail(idx);
+                }
+            });
+
+            function initFromUrl() {
+                const params = new URLSearchParams(window.location.search);
+                const jobName = params.get('job');
+                const expand = params.get('expand');
+                if (jobName && expand === '1') {
+                    const idx = JOBS.findIndex(j => j.name === decodeURIComponent(jobName));
+                    if (idx !== -1) {
+                        setTimeout(() => {
+                            toggleDetail(idx);
+                            const row = tbody.querySelector(`.job-row[data-index="${idx}"]`);
+                            if (row) {
+                                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }, 100);
+                    }
+                }
+            }
+
+            renderTable();
+            initFromUrl();
+        </script>
+    </body>
+</html>

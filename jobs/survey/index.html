@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" type="image/x-icon" href="../../favicon.avif">
+        <title>Опрос подбора профессии — Великий камень</title>
+        <style>
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: #222; margin: 0; padding: 0; }
+.container { max-width: 700px; margin: 0 auto; padding: 24px; }
+header { margin-bottom: 24px; }
+h1 { font-size: 24px; margin: 0 0 8px 0; color: #1a3a5c; }
+p.subtitle { margin: 0; color: #555; font-size: 15px; }
+.btn { background: #1a3a5c; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
+.btn:hover { background: #244e7a; }
+.btn-secondary { background: #6c757d; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; margin-left: 8px; }
+.btn-secondary:hover { background: #5a6268; }
+.btn-outline { background: transparent; color: #1a3a5c; border: 1px solid #1a3a5c; }
+.btn-outline:hover { background: #e8eef5; }
+
+#quiz { background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.question { margin-bottom: 30px; border-bottom: 1px solid #e8e8e8; padding-bottom: 20px; }
+.question:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.q-text { font-size: 17px; font-weight: 600; color: #1a3a5c; margin-bottom: 14px; line-height: 1.4; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+label.opt { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #d8d8d8; border-radius: 6px; cursor: pointer; transition: all 0.15s; font-size: 15px; }
+label.opt:hover { border-color: #1a3a5c; background: #eef3f8; }
+label.opt input { accent-color: #1a3a5c; width: 18px; height: 18px; }
+label.opt.selected { border-color: #1a3a5c; background: #eef3f8; font-weight: 600; }
+
+.progress { height: 6px; background: #e8e8e8; border-radius: 3px; margin: 24px 0 10px 0; overflow: hidden; }
+.progress-bar { height: 100%; background: #1a3a5c; width: 0%; transition: width 0.3s; }
+
+#result { display: none; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center; }
+#result h2 { color: #1a3a5c; margin-bottom: 16px; font-size: 22px; }
+.jobs-list { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+.job-card { background: #f8fafc; border: 1px solid #e8e8e8; border-radius: 8px; padding: 16px 20px; text-align: left; cursor: pointer; transition: all 0.15s; }
+.job-card:hover { border-color: #1a3a5c; background: #fff; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.job-card .rank { display: inline-block; background: #1a3a5c; color: #fff; width: 26px; height: 26px; border-radius: 50%; text-align: center; line-height: 26px; font-weight: bold; font-size: 14px; margin-right: 10px; }
+.job-card h3 { margin: 0 0 6px 0; color: #1a3a5c; font-size: 17px; }
+.job-card p { margin: 0; color: #555; font-size: 14px; }
+
+.hidden { display: none !important; }
+
+@media (max-width: 600px) {
+    .container { padding: 12px; }
+    #quiz { padding: 20px; }
+    .q-text { font-size: 15px; }
+}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <header>
+                <h1>Подбор профессии в «Великом Камне»</h1>
+                <p class="subtitle">Ответьте на несколько вопросов — мы подберем 3 наиболее подходящие должности</p>
+            </header>
+
+            <div id="quiz">
+                <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+                <div id="questionContainer"></div>
+                <div style="display:flex; justify-content:space-between; margin-top:24px;">
+                    <button class="btn-secondary" id="prevBtn" disabled>Назад</button>
+                    <button class="btn" id="nextBtn" disabled>Далее</button>
+                </div>
+            </div>
+
+            <div id="result">
+                <h2>Ваши наиболее подходящие профессии</h2>
+                <p style="color:#555; margin-bottom:20px;">На основе ваших ответов:</p>
+                <div class="jobs-list" id="jobsList"></div>
+                <div style="margin-top:26px;">
+                    <a href=".." class="btn-outline">Посмотреть все вакансии</a>
+                    <button class="btn-secondary" id="restartBtn">Пройти опрос снова</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const JOBS = [
+                { "name": "Инженер (производственный)" },
+                { "name": "Мастер производственного участка" },
+                { "name": "Наладчик оборудования" },
+                { "name": "Кладовщик-комплектовщик" },
+                { "name": "Переводчик (китайского языка)" },
+                { "name": "Печатник трафаретной печати" },
+                { "name": "Специалист по охлаждению электроники" },
+                { "name": "Юрисконсульт" },
+                { "name": "Менеджер по продажам / ВЭД" },
+                { "name": "Дробильщик / подсобный рабочий" },
+                { "name": "Логист" },
+                { "name": "Таможенный специалист" },
+                { "name": "Сварщик" },
+                { "name": "Токарь-фрезеровщик" },
+                { "name": "Инженер по автоматике и ПЛК" },
+                { "name": "Лаборант" },
+                { "name": "Фармацевт / специалист по фармацевтике" },
+                { "name": "Инженер по биомедицинской инженерии" },
+                { "name": "Разработчик ПО / IT-инженер" },
+                { "name": "Системный администратор" },
+                { "name": "Аналитик данных / специалист по большим данным" },
+                { "name": "Энергетик / инженер по энергетике" },
+                { "name": "Специалист по охране труда и промышленной безопасности" },
+                { "name": "Менеджер по закупкам и снабжению" },
+                { "name": "Инженер по качеству / QC-инженер" }
+            ];
+
+            const QUESTIONS = [
+                {
+                    text: "Насколько вам нравится физика?",
+                    weights: { 0: 2, 6: 2, 2: 1, 1: 1, 14: 2, 17: 2, 18: 1, 21: 2, 24: 1, 13: 1, 12: 1 }
+                },
+                {
+                    text: "Насколько вам нравится математика?",
+                    weights: { 0: 2, 6: 2, 2: 1, 8: 1, 7: 1, 14: 2, 18: 2, 19: 1, 20: 2, 21: 2, 24: 1 }
+                },
+                {
+                    text: "Насколько вам нравится работать с техникой, инструментами и оборудованием?",
+                    weights: { 2: 2, 1: 2, 9: 1, 5: 1, 6: 1, 12: 2, 13: 2, 14: 2, 17: 1, 21: 1, 24: 1, 15: 1, 16: 1 }
+                },
+                {
+                    text: "Насколько вам нравятся иностранные языки (особенно китайский)?",
+                    weights: { 4: 2, 8: 1, 7: 1, 11: 1, 10: 1 }
+                },
+                {
+                    text: "Нравится ли вам работать с документами, контрактами и людьми?",
+                    weights: { 7: 2, 8: 1, 3: 1, 10: 1, 11: 1, 23: 2 }
+                },
+                {
+                    text: "Нравится ли вам организация склада, учет и хранение товаров?",
+                    weights: { 3: 2, 10: 2 }
+                },
+                {
+                    text: "Готовы ли вы к физической работе на производстве?",
+                    weights: { 9: 2, 1: 1, 12: 2, 13: 2, 15: 1, 21: 1 }
+                }
+            ];
+
+            const ANSWERS = [
+                { label: "очень нравится", value: 2 },
+                { label: "нравится", value: 1 },
+                { label: "нейтрально", value: 0 },
+                { label: "не нравится", value: -1 },
+                { label: "очень не нравится", value: -2 }
+            ];
+
+            let current = 0;
+            const scores = new Array(JOBS.length).fill(0);
+
+            const qContainer = document.getElementById('questionContainer');
+            const progressBar = document.getElementById('progressBar');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const resultEl = document.getElementById('result');
+            const quizEl = document.getElementById('quiz');
+            const jobsList = document.getElementById('jobsList');
+            const restartBtn = document.getElementById('restartBtn');
+
+            function renderQuestion() {
+                const q = QUESTIONS[current];
+                progressBar.style.width = ((current / QUESTIONS.length) * 100) + '%';
+                prevBtn.disabled = current === 0;
+                nextBtn.disabled = true;
+
+                let html = `<div class="question"><div class="q-text">${current + 1}. ${q.text}</div><div class="options">`;
+                ANSWERS.forEach((ans, i) => {
+                    html += `
+                        <label class="opt">
+                        <input type="radio" name="q" value="${i}" onchange="selectAnswer(${i})">
+                        ${ans.label}
+                        </label>`;
+                });
+                html += `</div></div>`;
+                qContainer.innerHTML = html;
+            }
+
+            window.selectAnswer = function(ansIdx) {
+                const labels = qContainer.querySelectorAll('.opt');
+                labels.forEach((l, i) => {
+                    l.classList.toggle('selected', i === ansIdx);
+                });
+                nextBtn.disabled = false;
+            };
+
+            prevBtn.addEventListener('click', () => {
+                if (current > 0) {
+                    current--;
+                    renderQuestion();
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                const selected = qContainer.querySelector('input[name="q"]:checked');
+                if (!selected) return;
+                const ansValue = ANSWERS[parseInt(selected.value)].value;
+                const q = QUESTIONS[current];
+                Object.entries(q.weights).forEach(([jobIdx, weight]) => {
+                    scores[parseInt(jobIdx)] += ansValue * weight;
+                });
+                if (current < QUESTIONS.length - 1) {
+                    current++;
+                    renderQuestion();
+                } else {
+                    showResults();
+                }
+            });
+
+            function showResults() {
+                quizEl.classList.add('hidden');
+                const ranked = scores
+                    .map((s, i) => ({ job: JOBS[i], score: s }))
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, 3);
+
+                jobsList.innerHTML = ranked.map((r, i) => `
+                    <div class="job-card" onclick="openJob('${encodeURIComponent(r.job.name)}')">
+                    <span class="rank">${i + 1}</span>
+                    <h3>${r.job.name}</h3>
+                    <p>Подходит на основе ваших ответов</p>
+                    </div>
+                    `).join('');
+
+                resultEl.style.display = 'block';
+                resultEl.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            window.openJob = function(jobNameEncoded) {
+                window.location.href = `..?job=${jobNameEncoded}&expand=1`;
+            };
+
+            restartBtn.addEventListener('click', () => {
+                scores.fill(0);
+                current = 0;
+                resultEl.style.display = 'none';
+                quizEl.classList.remove('hidden');
+                renderQuestion();
+            });
+
+            renderQuestion();
+        </script>
+    </body>
+</html>
